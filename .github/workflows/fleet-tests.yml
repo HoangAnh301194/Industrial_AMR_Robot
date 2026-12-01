@@ -17,7 +17,13 @@ jobs:
       - run: python -m compileall -q src research/cpu_2d_sim
       - name: CPU benchmark
         run: python research/cpu_2d_sim/simulator.py --robots 4 --method all --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_results
+      - name: Four-AMR kinematic benchmark
+        run: python research/cpu_2d_sim/kinematic_sim.py --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_kinematic
       - uses: actions/upload-artifact@v4
         with:
           name: sim2d-benchmark
           path: sim2d_results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim2d-kinematic
+          path: sim2d_kinematic/

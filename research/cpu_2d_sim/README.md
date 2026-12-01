@@ -25,3 +25,12 @@ Four robots only. Before any movement, try ID order, then prioritize failed peer
 python3 research/cpu_2d_sim/simulator.py --method adaptive_peer --seeds 42 45 46
 python3 research/cpu_2d_sim/simulator.py --method all --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_benchmark
 ```
+
+## Differential-drive kinematic execution (V3)
+Use the separate runner, preserving the existing grid benchmark:
+```bash
+python3 research/cpu_2d_sim/kinematic_sim.py
+python3 research/cpu_2d_sim/kinematic_sim.py --seeds 42 43 44 45 46 47 48 49 50 51
+```
+Four AMRs; no ROS, Gazebo or GPU. Unicycle equations xdot=v cos(theta), ydot=v sin(theta), theta_dot=omega; exact constant-command integration, wheel radius 0.110 m and separation 0.620 m from URDF. Default v_max=0.5 m/s, omega_max=pi/2 rad/s, dt=0.05 s; these are modeling assumptions. Synchronized slots rotate in place for up to 2 s then translate 0.5 m over 1 s; stationary agents wait. This intentionally conservative retiming preserves the space-time reservation: all peers share the same translation progress, rotation keeps the disk footprint fixed. Saturated pose-error commands follow the next scheduled pose; ideal state feedback and ideal actuation (no noise, delays, acceleration, dynamics, tracking disturbances). No independent corner smoothing. At dt other than default, phase durations round up to a whole number of steps.
+Output: benchmark.csv, per-seed motion CSV (x,y,theta,v,omega,wheel rates), JSON trace and offline HTML playback with headings, speed selector and motion table. Swept clearance checked during every integration step. A success flag means arrival at the planned goal within 1e-6 m; collision metrics separate. CPU execution timing excludes planning and file output. Near-zero tracking errors are numerical consistency checks, not validation of hardware robustness. Not a deployed controller; no dynamic obstacles, runtime replan or actual P2P network yet. Compare makespan only to the same retiming model.
