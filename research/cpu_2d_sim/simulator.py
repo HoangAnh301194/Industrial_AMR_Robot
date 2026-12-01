@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 import random
 import time
-from peer import peer_plan
+from peer import peer_plan, adaptive_peer_plan
 
 DEFAULT_MAP = Path(__file__).resolve().parents[2] / "src/factory_delivery_amr_navigation/maps/warehouse_lite.pgm"
 
@@ -165,14 +165,20 @@ def scenario(grid,n,seed,separation=1.2):
                     return chosen[:n],chosen[n:]
     raise ValueError(f"cannot place {n} robots and goals at {separation} m clearance; use a larger map or fewer robots")
 
-def plan(grid,starts,goals,method,separation=1.2,horizon=120):
-    if method not in ("independent","reservation","peer"):
+def plan(grid,starts,goals,method,separation=1.2,horizon=120,details=None):
+    if method not in ("independent","reservation","peer","adaptive_peer"):
         raise ValueError("unknown method")
     if len(starts)!=len(goals) or not starts:
         raise ValueError("invalid endpoints")
-    if method=="peer":
+    if method in ("peer","adaptive_peer"):
         t0=time.perf_counter()
-        paths,success,_=peer_plan(grid,starts,goals,space_time_astar,separation,horizon)
+        if method=="adaptive_peer":
+            paths,success,info=adaptive_peer_plan(grid,starts,goals,space_time_astar,separation,horizon)
+        else:
+            paths,success,count=peer_plan(grid,starts,goals,space_time_astar,separation,horizon)
+            info=dict(priority_rounds=1,peer_messages=count,selected_order=list(range(len(starts))),negotiation=[])
+        if details is not None:
+            details.update(info)
         return paths,success,time.perf_counter()-t0
     paths=[[p] for p in starts]; success=[False]*len(starts)
     # Longest estimated trips first, deterministic tie-breaking.
@@ -217,12 +223,16 @@ def metrics(grid,paths,success,elapsed,separation=1.2,speed=0.5):
 
 def run(grid,n,seed,method,separation=1.2,horizon=120):
     starts,goals=scenario(grid,n,seed,separation)
-    paths,success,elapsed=plan(grid,starts,goals,method,separation,horizon)
+    info={}
+    paths,success,elapsed=plan(grid,starts,goals,method,separation,horizon,details=info)
     result=metrics(grid,paths,success,elapsed,separation)
-    result.update(robots=n,seed=seed,method=method,peer_messages=2*n*(n-1) if method=="peer" else 0)
+    result.update(robots=n,seed=seed,method=method,peer_messages=info.get("peer_messages",0),
+                  priority_rounds=info.get("priority_rounds",0),
+                  selected_order="-".join(str(i+1) for i in info.get("selected_order",[])))
     return result,dict(width=grid.width,height=grid.height,resolution=grid.resolution,
                        origin=grid.origin,blocked=sorted(grid.blocked),starts=starts,goals=goals,
-                       paths=paths,success=success,metrics=result,separation=separation)
+                       paths=paths,success=success,metrics=result,separation=separation,
+                       negotiation=info.get("negotiation",[]))
 
 def write_csv(path,rows):
     with Path(path).open("w",newline="") as f:
@@ -234,7 +244,7 @@ def main():
     parser.add_argument("--robots",type=int,default=4)
     parser.add_argument("--counts",type=int,nargs="+",help="benchmark multiple fleet sizes")
     parser.add_argument("--seeds",type=int,nargs="+",default=[42])
-    parser.add_argument("--method",choices=["independent","reservation","peer","both","all"],default="peer")
+    parser.add_argument("--method",choices=["independent","reservation","peer","adaptive_peer","both","all"],default="adaptive_peer")
     parser.add_argument("--horizon",type=int,default=120)
     parser.add_argument("--out",type=Path,default=Path("sim2d_results"))
     a=parser.parse_args()
@@ -242,7 +252,9 @@ def main():
         parser.error("horizon must be positive")
     grid=load_warehouse()
     a.out.mkdir(parents=True,exist_ok=True)
-    methods=["independent","reservation","peer"] if a.method=="all" else (["independent","reservation"] if a.method=="both" else [a.method])
+    methods=(["independent","reservation","peer","adaptive_peer"] if all(n==4 for n in (a.counts or [a.robots])) else ["independent","reservation","peer"]) if a.method=="all" else (["independent","reservation"] if a.method=="both" else [a.method])
+    if "adaptive_peer" in methods and any(n!=4 for n in (a.counts or [a.robots])):
+        parser.error("adaptive_peer requires exactly four robots")
     rows=[]; rejected=[]
     template=(Path(__file__).parent/"viewer.html").read_text()
     for n,seed in itertools.product(a.counts or [a.robots],a.seeds):

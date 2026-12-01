@@ -1,5 +1,5 @@
 import unittest
-from peer import Peer, peer_plan
+from peer import Peer, peer_plan, adaptive_peer_plan
 from simulator import Grid, load_warehouse, astar, space_time_astar, swept_distance2, plan, metrics, scenario, run
 
 class TestSimulator(unittest.TestCase):
@@ -82,6 +82,44 @@ class TestSimulator(unittest.TestCase):
         self.assertFalse(s[0])
         self.assertEqual(p[0],[starts[0]])
         self.assertEqual(metrics(g,p,s,0,1.)["conflict_pairs"],0)
+
+    def test_adaptive_regression(self):
+        g=load_warehouse()
+        for seed in (42,45,46):
+            baseline,_=run(g,4,seed,"peer")
+            result,trace=run(g,4,seed,"adaptive_peer")
+            self.assertGreaterEqual(result["completed"],baseline["completed"])
+            self.assertEqual(result["conflict_pairs"],0)
+            self.assertEqual(result["wall_violations"],0)
+            self.assertLessEqual(result["priority_rounds"],24)
+            self.assertEqual(result["peer_messages"],24*result["priority_rounds"])
+            orders=[tuple(r["order"]) for r in trace["negotiation"]]
+            self.assertEqual(len(orders),len(set(orders)))
+            self.assertEqual(orders[0],(0,1,2,3))
+    def test_adaptive_first_success(self):
+        g=Grid(10,10,frozenset(),1.)
+        starts=[(0,0),(0,2),(0,4),(0,6)]
+        goals=[(5,0),(5,2),(5,4),(5,6)]
+        p,s,info=adaptive_peer_plan(g,starts,goals,space_time_astar,1.,120)
+        self.assertTrue(all(s))
+        self.assertEqual(info["priority_rounds"],1)
+        self.assertEqual(info["selected_order"],[0,1,2,3])
+        self.assertEqual(metrics(g,p,s,0,1.)["conflict_pairs"],0)
+    def test_adaptive_exhaustion(self):
+        g=Grid(7,7,frozenset(),1.)
+        starts=[(0,0),(0,2),(0,4),(0,6)]
+        goals=[(6,0),(6,2),(6,4),(6,6)]
+        def never(*args):
+            return None
+        p,s,info=adaptive_peer_plan(g,starts,goals,never,1.,120)
+        self.assertEqual(sum(s),0)
+        self.assertEqual(info["priority_rounds"],24)
+        self.assertEqual(info["peer_messages"],576)
+        self.assertEqual(p,[[x] for x in starts])
+    def test_adaptive_only_four(self):
+        g=Grid(5,5,frozenset(),1.)
+        with self.assertRaises(ValueError):
+            adaptive_peer_plan(g,[(0,0)],[(4,4)],space_time_astar,1.,120)
 
 if __name__=="__main__":
     unittest.main()
