@@ -10,6 +10,8 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from action_msgs.msg import GoalStatus
+from lifecycle_msgs.srv import GetState
+from lifecycle_msgs.msg import State
 from nav2_msgs.action import NavigateToPose
 from std_msgs.msg import String
 from plant import STARTS,GOALS
@@ -19,6 +21,7 @@ class Probe(Node):
         super().__init__("headless_probe")
         self.latest=None
         self.sub=self.create_subscription(String,"/headless/status",self.on_state,10)
+        self.lifecycle_clients={f"/amr_{i}/{n}":self.create_client(GetState,f"/amr_{i}/{n}/get_state") for i in range(1,5) for n in ("controller_server","planner_server","bt_navigator","velocity_smoother")}
         self.nav_clients=[ActionClient(self,NavigateToPose,f"/amr_{i}/navigate_to_pose") for i in range(1,5)]
     def on_state(self,m):self.latest=json.loads(m.data)
     def until(self,predicate,seconds,label):
@@ -28,10 +31,25 @@ class Probe(Node):
             if predicate():return
         raise RuntimeError("timeout: "+label)
     def ready(self):
-        self.until(lambda:self.latest is not None and all(c.server_is_ready() for c in self.nav_clients),90,"Nav2 servers/plant")
-        # Action availability alone can precede lifecycle activation.
-        end=time.monotonic()+10
-        while time.monotonic()<end:rclpy.spin_once(self,timeout_sec=.1)
+        end=time.monotonic()+100
+        pending={}
+        active=set()
+        while time.monotonic()<end:
+            rclpy.spin_once(self,timeout_sec=.1)
+            for name,c in self.lifecycle_clients.items():
+                if name in active:continue
+                if name in pending:
+                    f=pending[name]
+                    if not f.done():continue
+                    del pending[name]
+                    if f.result().current_state.id==State.PRIMARY_STATE_ACTIVE:active.add(name)
+                elif c.service_is_ready():
+                    pending[name]=c.call_async(GetState.Request())
+            if len(active)==len(self.lifecycle_clients) and self.latest is not None and all(c.server_is_ready() for c in self.nav_clients):
+                print("PASS: all 16 checked lifecycle nodes active; plant and four action servers ready",flush=True)
+                return
+        missing=sorted(set(self.lifecycle_clients)-active)
+        raise RuntimeError(f"Nav2 readiness timeout: inactive={missing}, plant={self.latest is not None}, actions={[c.server_is_ready() for c in self.nav_clients]}")
     def simultaneous(self,targets):
         sends=[]
         for c,(x,y,h) in zip(self.nav_clients,targets):
@@ -67,8 +85,10 @@ def main():
             node.until(lambda:proc.poll() is not None,150,"serial bridge")
             if proc.returncode!=0:raise RuntimeError("bridge exit "+str(proc.returncode))
         serial=node.check(GOALS)
+        print("PASS: serial bridge reached four goals",json.dumps(serial),flush=True)
         statuses=node.simultaneous(STARTS)
         concurrent=node.check(STARTS)
+        print("PASS: concurrent Nav2 return goals",flush=True)
         report=dict(serial=serial,concurrent=concurrent,concurrent_action_statuses=statuses,
                     note="Real ROS 2/Nav2 on ideal plant; disjoint-lane smoke test, not reservation-enforced concurrent swarm")
         (out/"report.json").write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)

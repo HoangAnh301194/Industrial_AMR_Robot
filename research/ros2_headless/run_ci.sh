@@ -4,6 +4,7 @@ source /opt/ros/humble/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=71
 export ROS_LOCALHOST_ONLY=1
+export PYTHONUNBUFFERED=1
 out="$PWD/ros2_headless_results"
 mkdir -p "$out"
 pids=()
@@ -18,4 +19,4 @@ for i in 1 2 3 4; do
   setsid ros2 launch factory_delivery_amr_navigation navigation.launch.py robot_ns:=amr_$i map:="$map" launch_map_server:=$launch_map use_sim_time:=false ground_truth_localization:=true rviz:=false >"$out/nav2_$i.log" 2>&1 &
   pids+=($!)
 done
-timeout 390 python3 research/ros2_headless/integration.py --out "$out" | tee "$out/integration.log"
+timeout 420 python3 research/ros2_headless/integration.py --out "$out" | tee "$out/integration.log"
