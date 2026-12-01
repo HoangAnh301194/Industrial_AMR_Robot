@@ -15,6 +15,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command
 from launch.substitutions import LaunchConfiguration
 from launch.substitutions import PythonExpression
+from launch.substitutions import PathJoinSubstitution
 
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -26,6 +27,8 @@ def generate_launch_description():
         default_value="false",
         description="Run Gazebo Sim in headless server-only mode (-s) if true",
     )
+    declare_lite = DeclareLaunchArgument("lite", default_value="false", description="Primitive warehouse and lightweight robot visuals")
+    lite = LaunchConfiguration("lite")
     declare_multi_robot = DeclareLaunchArgument(
         "multi_robot",
         default_value="false",
@@ -73,17 +76,17 @@ def generate_launch_description():
     # FILE PATHS
     # ========================================================================
 
-    xacro_file = os.path.join(
+    xacro_file = PathJoinSubstitution([
         description_share,
         "urdf",
-        "factory_delivery_amr.urdf.xacro",
-    )
+        PythonExpression(["'factory_delivery_amr_lite.urdf.xacro' if '", lite, "'.lower() == 'true' else 'factory_delivery_amr.urdf.xacro'"]),
+    ])
 
-    world_file = os.path.join(
+    world_file = PathJoinSubstitution([
         package_share,
         "worlds",
-        "factory_world.sdf",
-    )
+        PythonExpression(["'factory_world_lite.sdf' if '", lite, "'.lower() == 'true' else 'factory_world.sdf'"]),
+    ])
 
     bridge_file = os.path.join(
         package_share,
@@ -350,6 +353,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             declare_headless,
+            declare_lite,
             declare_multi_robot,
             set_ign_resource_path,
             set_gz_resource_path,

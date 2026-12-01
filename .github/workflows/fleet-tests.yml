@@ -1,0 +1,16 @@
+name: Fleet unit tests
+on:
+  push:
+    branches: [simulation]
+  pull_request:
+    branches: [simulation]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: PYTHONPATH=src/factory_delivery_amr_fleet python -m unittest discover -s src/factory_delivery_amr_fleet/test -v
+      - run: python -m compileall -q src

@@ -193,7 +193,6 @@ def generate_launch_description():
                         package="nav2_lifecycle_manager",
                         executable="lifecycle_manager",
                         name="lifecycle_manager_localization",
-                        namespace=robot_ns,
                         output="screen",
                         parameters=[
                             {
@@ -266,7 +265,6 @@ def generate_launch_description():
                         package="nav2_lifecycle_manager",
                         executable="lifecycle_manager",
                         name="lifecycle_manager_navigation",
-                        namespace=robot_ns,
                         output="screen",
                         parameters=[
                             {
