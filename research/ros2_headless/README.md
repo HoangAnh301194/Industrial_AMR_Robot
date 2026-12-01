@@ -5,3 +5,9 @@ Run on Ubuntu 22.04 / ROS Humble with Nav2 installed, from repository root, afte
 bash research/ros2_headless/run_ci.sh
 ```
 CI uses ros:humble-ros-base and installs real Nav2 binaries. Inspect report.json, plant.log, bridge.log and nav2_*.log. The script exits nonzero on action failure, missing servers, pose mismatch, guard activation, or timeout. 
+
+## Crossing reservation integration
+```bash
+bash research/ros2_headless/run_ci.sh crossing
+```
+Four routes cross in the warehouse center. Two compatible parallel corridors can be granted simultaneously, perpendicular corridors cannot. A centralized deterministic maximum-compatible-batch scheduler holds spatial reservations until Nav2 actions finish, checks stationary peer positions, and verifies real ComputePathToPose results lie within the 0.40 m corridor. Actual NavigateToPose may replan; the simulated plant rejects any movement outside its corridor and disables ungranted commands or expired leases (1 s). ROS String grants carry monotonically increasing epochs, are refreshed at 0.15 s, and acknowledged via plant status. This is a conservative runtime spatial reservation layer, NOT integration of the existing space-time A* / decentralized peer consensus. No real safety guarantee, no dynamics, localization ground truth. Test demands all four actual Nav2 goals succeed, no guard rejection, at least two simultaneously moving robots and positive motion for each. Logs/artifacts are separated into baseline and crossing directories. Fixed corridors are a test-specific configuration, not generic fleet traffic control.

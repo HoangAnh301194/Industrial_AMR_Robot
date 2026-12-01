@@ -13,6 +13,7 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster,StaticTransformBroadcaster
+import reservation as res
 
 R=.56
 STARTS=[(-5.,-1.25,0.),(-5.,1.25,0.),(1.,-1.25,0.),(1.,1.25,0.)]
@@ -56,10 +57,14 @@ def transform(stamp,parent,child,x=0.,y=0.,yaw=0.):
     return t
 
 class Plant(Node):
-    def __init__(self,pgm):
+    def __init__(self,pgm,crossing=False):
         super().__init__("four_amr_kinematic_plant")
         self.world=World(pgm);self.names=[f"amr_{i}" for i in range(1,5)]
-        self.q=[list(p) for p in STARTS];self.u=[(0.,0.,0.)]*4
+        self.crossing=crossing
+        self.q=[list(p) for p in (res.STARTS if crossing else STARTS)];self.u=[(0.,0.,0.)]*4
+        self.grant_epoch=-1;self.granted=[];self.grant_at=0.;self.grant_errors=0;self.suppressed=0
+        self.motion_seq=0;self.max_moving=0;self.active_motion=[0]*4
+        if crossing:self.grant_sub=self.create_subscription(String,"/headless/reservation",self.on_grant,10)
         self.min_sep=math.inf;self.rejected=0;self.samples=0;self.distance=[0.]*4
         self.tf=TransformBroadcaster(self);self.static=StaticTransformBroadcaster(self)
         self.odom=[];self.scan=[];self.subs=[]
@@ -74,16 +79,32 @@ class Plant(Node):
         self.status=self.create_publisher(String,"/headless/status",10)
         self.last=time.monotonic()
         self.create_timer(.05,self.step);self.create_timer(.2,self.publish_scan)
+    def on_grant(self,m):
+        try:
+            d=json.loads(m.data);epoch=d["epoch"];ids=d["ids"]
+            if type(epoch) is not int or not isinstance(ids,list) or any(type(i) is not int for i in ids):raise ValueError("bad grant")
+            if epoch<self.grant_epoch:return
+            if epoch==self.grant_epoch and ids!=self.granted:raise ValueError("changed grant in epoch")
+            if not res.grant_valid(ids,self.q):raise ValueError("unsafe grant")
+            if epoch>self.grant_epoch:
+                self.u=[(0.,0.,0.)]*4
+                self.grant_epoch=epoch;self.granted=ids[:]
+            self.grant_at=time.monotonic()
+        except (ValueError,KeyError,TypeError):
+            self.grant_errors+=1;self.granted=[];self.grant_at=0.
     def command(self,i,m):
         v,w=m.linear.x,m.angular.z
         if not math.isfinite(v) or not math.isfinite(w):
             self.rejected+=1;return
+        if self.crossing and (i not in self.granted or time.monotonic()-self.grant_at>1.):
+            if abs(v)>1e-6 or abs(w)>1e-6:self.suppressed+=1
+            self.u[i]=(0.,0.,0.);return
         self.u[i]=(max(-.65,min(.65,v)),max(-1.2,min(1.2,w)),time.monotonic())
     def step(self):
         now=time.monotonic();dt=min(.1,max(0.,now-self.last));self.last=now
         qs=[];commands=[]
-        for q,(v,w,t) in zip(self.q,self.u):
-            if now-t>.5:v=w=0.
+        for i,(q,(v,w,t)) in enumerate(zip(self.q,self.u)):
+            if now-t>.5 or (self.crossing and (i not in self.granted or now-self.grant_at>1.)):v=w=0.
             x,y,h=q
             if abs(w)>1e-9:
                 x+=v/w*(math.sin(h+w*dt)-math.sin(h));y+=v/w*(math.cos(h)-math.cos(h+w*dt))
@@ -91,10 +112,13 @@ class Plant(Node):
             qs.append([x,y,math.atan2(math.sin(h+w*dt),math.cos(h+w*dt))]);commands.append((v,w))
         # Test guard: reject the entire step, count it and fail the integration test.
         sep=min(math.dist(qs[i][:2],qs[j][:2]) for i in range(4) for j in range(i+1,4))
-        if sep<1.2 or not all(self.world.clearance_ok(*q[:2]) for q in qs):
+        if sep<1.2 or not all(self.world.clearance_ok(*q[:2]) for q in qs) or (self.crossing and not all(res.inside(i,q) for i,q in enumerate(qs))):
             self.rejected+=1;qs=[q[:] for q in self.q];commands=[(0.,0.)]*4
         for i,q in enumerate(qs):self.distance[i]+=math.dist(q[:2],self.q[i][:2])
         self.q=qs;self.samples+=1
+        moving=[int(abs(v)>1e-4 or abs(w)>1e-4) for v,w in commands]
+        self.max_moving=max(self.max_moving,sum(moving))
+        self.active_motion=[a+b for a,b in zip(self.active_motion,moving)]
         self.min_sep=min(self.min_sep,min(math.dist(qs[i][:2],qs[j][:2]) for i in range(4) for j in range(i+1,4)))
         stamp=self.get_clock().now().to_msg()
         self.tf.sendTransform([transform(stamp,f"{n}/odom",f"{n}/base_footprint",*q) for n,q in zip(self.names,qs)])
@@ -104,7 +128,7 @@ class Plant(Node):
             m.pose.pose.orientation.z=math.sin(q[2]/2);m.pose.pose.orientation.w=math.cos(q[2]/2)
             m.twist.twist.linear.x=commands[i][0];m.twist.twist.angular.z=commands[i][1]
             self.odom[i].publish(m)
-        m=String();m.data=json.dumps(dict(poses=self.q,distance_m=self.distance,min_separation_m=self.min_sep,rejected_steps=self.rejected,samples=self.samples))
+        m=String();m.data=json.dumps(dict(poses=self.q,distance_m=self.distance,min_separation_m=self.min_sep,rejected_steps=self.rejected,samples=self.samples,grant_epoch=self.grant_epoch,granted=self.granted,grant_errors=self.grant_errors,suppressed_commands=self.suppressed,max_moving=self.max_moving,active_motion=self.active_motion))
         self.status.publish(m)
     def publish_scan(self):
         stamp=self.get_clock().now().to_msg()
@@ -117,8 +141,8 @@ class Plant(Node):
             self.scan[i].publish(m)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--pgm",required=True);a=p.parse_args()
-    rclpy.init();node=Plant(a.pgm)
+    p=argparse.ArgumentParser();p.add_argument("--pgm",required=True);p.add_argument("--scenario",choices=["baseline","crossing"],default="baseline");a=p.parse_args()
+    rclpy.init();node=Plant(a.pgm,a.scenario=="crossing")
     try:rclpy.spin(node)
     except KeyboardInterrupt:pass
     finally:node.destroy_node();rclpy.try_shutdown()

@@ -30,8 +30,12 @@ jobs:
           source /opt/ros/humble/setup.bash
           source install/setup.bash
           python3 research/ros2_headless/preflight.py
+      - name: Corridor reservation unit tests
+        run: python3 -m unittest discover -s research/ros2_headless -p "test_reservation.py" -v
       - name: Execute four-AMR ROS 2 integration
         run: bash research/ros2_headless/run_ci.sh
+      - name: Execute real Nav2 crossing reservation
+        run: bash research/ros2_headless/run_ci.sh crossing
       - uses: actions/upload-artifact@v4
         if: always()
         with:
