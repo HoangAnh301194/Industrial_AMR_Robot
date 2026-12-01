@@ -1,4 +1,5 @@
 import unittest
+from peer import Peer, peer_plan
 from simulator import Grid, load_warehouse, astar, space_time_astar, swept_distance2, plan, metrics, scenario, run
 
 class TestSimulator(unittest.TestCase):
@@ -51,6 +52,36 @@ class TestSimulator(unittest.TestCase):
         self.assertGreater(m["completed"],0)
         self.assertEqual(m["conflict_pairs"],0)
         self.assertEqual(m["wall_violations"],0)
+
+    def test_peer_cache_is_local(self):
+        a=Peer(0,(0,0),(1,0)); b=Peer(1,(2,0),(3,0))
+        b.receive(a.id,a.path)
+        self.assertEqual(b.received,{0:((0,0),)})
+        self.assertEqual(a.received,{})
+    def test_four_peer_crossing(self):
+        g=Grid(11,11,frozenset(),1.)
+        starts=[(1,5),(5,1),(9,5),(5,9)]
+        goals=[(9,4),(4,9),(1,6),(6,1)]
+        p,s,messages=peer_plan(g,starts,goals,space_time_astar,1.,120)
+        m=metrics(g,p,s,0,1.)
+        self.assertEqual(m["completed"],4)
+        self.assertEqual(m["conflict_pairs"],0)
+        self.assertEqual(messages,24)
+    def test_four_warehouse_peer(self):
+        g=load_warehouse()
+        for seed in (42,43,44):
+            m,trace=run(g,4,seed,"peer")
+            self.assertEqual(len(trace["paths"]),4)
+            self.assertEqual(m["conflict_pairs"],0)
+            self.assertEqual(m["wall_violations"],0)
+            self.assertEqual(m["peer_messages"],24)
+    def test_peer_failed_robot_parked(self):
+        g=Grid(5,5,frozenset({(2,y) for y in range(5)}),1.)
+        starts=[(0,0),(4,4)]; goals=[(4,0),(4,0)]
+        p,s,_=peer_plan(g,starts,goals,space_time_astar,1.,120)
+        self.assertFalse(s[0])
+        self.assertEqual(p[0],[starts[0]])
+        self.assertEqual(metrics(g,p,s,0,1.)["conflict_pairs"],0)
 
 if __name__=="__main__":
     unittest.main()

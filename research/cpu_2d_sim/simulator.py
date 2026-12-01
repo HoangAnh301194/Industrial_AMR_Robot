@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import random
 import time
+from peer import peer_plan
 
 DEFAULT_MAP = Path(__file__).resolve().parents[2] / "src/factory_delivery_amr_navigation/maps/warehouse_lite.pgm"
 
@@ -165,10 +166,14 @@ def scenario(grid,n,seed,separation=1.2):
     raise ValueError(f"cannot place {n} robots and goals at {separation} m clearance; use a larger map or fewer robots")
 
 def plan(grid,starts,goals,method,separation=1.2,horizon=120):
-    if method not in ("independent","reservation"):
+    if method not in ("independent","reservation","peer"):
         raise ValueError("unknown method")
     if len(starts)!=len(goals) or not starts:
         raise ValueError("invalid endpoints")
+    if method=="peer":
+        t0=time.perf_counter()
+        paths,success,_=peer_plan(grid,starts,goals,space_time_astar,separation,horizon)
+        return paths,success,time.perf_counter()-t0
     paths=[[p] for p in starts]; success=[False]*len(starts)
     # Longest estimated trips first, deterministic tie-breaking.
     order=sorted(range(len(starts)),key=lambda i:(-manhattan(starts[i],goals[i]),i))
@@ -214,7 +219,7 @@ def run(grid,n,seed,method,separation=1.2,horizon=120):
     starts,goals=scenario(grid,n,seed,separation)
     paths,success,elapsed=plan(grid,starts,goals,method,separation,horizon)
     result=metrics(grid,paths,success,elapsed,separation)
-    result.update(robots=n,seed=seed,method=method)
+    result.update(robots=n,seed=seed,method=method,peer_messages=2*n*(n-1) if method=="peer" else 0)
     return result,dict(width=grid.width,height=grid.height,resolution=grid.resolution,
                        origin=grid.origin,blocked=sorted(grid.blocked),starts=starts,goals=goals,
                        paths=paths,success=success,metrics=result,separation=separation)
@@ -226,10 +231,10 @@ def write_csv(path,rows):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--robots",type=int,default=2)
+    parser.add_argument("--robots",type=int,default=4)
     parser.add_argument("--counts",type=int,nargs="+",help="benchmark multiple fleet sizes")
     parser.add_argument("--seeds",type=int,nargs="+",default=[42])
-    parser.add_argument("--method",choices=["independent","reservation","both"],default="both")
+    parser.add_argument("--method",choices=["independent","reservation","peer","both","all"],default="peer")
     parser.add_argument("--horizon",type=int,default=120)
     parser.add_argument("--out",type=Path,default=Path("sim2d_results"))
     a=parser.parse_args()
@@ -237,7 +242,7 @@ def main():
         parser.error("horizon must be positive")
     grid=load_warehouse()
     a.out.mkdir(parents=True,exist_ok=True)
-    methods=["independent","reservation"] if a.method=="both" else [a.method]
+    methods=["independent","reservation","peer"] if a.method=="all" else (["independent","reservation"] if a.method=="both" else [a.method])
     rows=[]; rejected=[]
     template=(Path(__file__).parent/"viewer.html").read_text()
     for n,seed in itertools.product(a.counts or [a.robots],a.seeds):

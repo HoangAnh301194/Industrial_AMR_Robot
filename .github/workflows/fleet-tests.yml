@@ -16,7 +16,7 @@ jobs:
       - run: python -m unittest discover -s research/cpu_2d_sim -p 'test_*.py' -v
       - run: python -m compileall -q src research/cpu_2d_sim
       - name: CPU benchmark
-        run: python research/cpu_2d_sim/simulator.py --counts 2 5 10 --seeds 42 43 --out sim2d_results
+        run: python research/cpu_2d_sim/simulator.py --robots 4 --method all --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_results
       - uses: actions/upload-artifact@v4
         with:
           name: sim2d-benchmark
