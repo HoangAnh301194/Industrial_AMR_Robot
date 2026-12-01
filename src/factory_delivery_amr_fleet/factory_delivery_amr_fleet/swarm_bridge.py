@@ -20,7 +20,7 @@ class Bridge(Node):
         path=self.declare_parameter("manifest","").value
         self.execute=self.declare_parameter("execute",False).value
         self.jobs=validate_manifest(json.loads(Path(path).read_text()))
-        self.clients={r["name"]:ActionClient(self,NavigateToPose,f'/{r["name"]}/navigate_to_pose') for r in self.jobs}
+        self.nav_clients={r["name"]:ActionClient(self,NavigateToPose,f'/{r["name"]}/navigate_to_pose') for r in self.jobs}
         self.buffer=Buffer();self.listener=TransformListener(self.buffer,self)
         self.index=0;self.handle=None;self.pending=False;self.failed=False;self.deadline=None;self.finished=False
         self.timer=self.create_timer(.25,self.tick)
@@ -53,7 +53,7 @@ class Bridge(Node):
                     self.fail("Start pose mismatch: "+r["name"]);return
             except TransformException:
                 return
-        if not all(c.server_is_ready() for c in self.clients.values()): return
+        if not all(c.server_is_ready() for c in self.nav_clients.values()): return
         r=self.jobs[self.index];x,y,yaw=r["goal"]
         goal=NavigateToPose.Goal();goal.pose.header.frame_id="map"
         goal.pose.header.stamp=self.get_clock().now().to_msg()
@@ -61,7 +61,7 @@ class Bridge(Node):
         goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
         self.pending=True;self.deadline=time.monotonic()+180.
         try:
-            self.clients[r["name"]].send_goal_async(goal).add_done_callback(self.accepted)
+            self.nav_clients[r["name"]].send_goal_async(goal).add_done_callback(self.accepted)
         except Exception as e:
             self.fail(str(e))
 
@@ -95,4 +95,6 @@ def main():
             for _ in range(5):rclpy.spin_once(node,timeout_sec=.1)
     finally:
         if node:node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
+    if node and node.failed:
+        raise SystemExit(1)

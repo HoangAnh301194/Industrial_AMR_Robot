@@ -19,7 +19,7 @@ class Probe(Node):
         super().__init__("headless_probe")
         self.latest=None
         self.sub=self.create_subscription(String,"/headless/status",self.on_state,10)
-        self.clients=[ActionClient(self,NavigateToPose,f"/amr_{i}/navigate_to_pose") for i in range(1,5)]
+        self.nav_clients=[ActionClient(self,NavigateToPose,f"/amr_{i}/navigate_to_pose") for i in range(1,5)]
     def on_state(self,m):self.latest=json.loads(m.data)
     def until(self,predicate,seconds,label):
         end=time.monotonic()+seconds
@@ -28,13 +28,13 @@ class Probe(Node):
             if predicate():return
         raise RuntimeError("timeout: "+label)
     def ready(self):
-        self.until(lambda:self.latest is not None and all(c.server_is_ready() for c in self.clients),90,"Nav2 servers/plant")
+        self.until(lambda:self.latest is not None and all(c.server_is_ready() for c in self.nav_clients),90,"Nav2 servers/plant")
         # Action availability alone can precede lifecycle activation.
         end=time.monotonic()+10
         while time.monotonic()<end:rclpy.spin_once(self,timeout_sec=.1)
     def simultaneous(self,targets):
         sends=[]
-        for c,(x,y,h) in zip(self.clients,targets):
+        for c,(x,y,h) in zip(self.nav_clients,targets):
             g=NavigateToPose.Goal();g.pose.header.frame_id="map";g.pose.header.stamp=self.get_clock().now().to_msg()
             g.pose.pose.position.x=float(x);g.pose.pose.position.y=float(y);g.pose.pose.orientation.z=math.sin(h/2);g.pose.pose.orientation.w=math.cos(h/2)
             sends.append(c.send_goal_async(g))

@@ -19,7 +19,7 @@ class FleetNode(Node):
         self.fleet = Fleet(robots)
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
-        self.clients = {r: ActionClient(self, NavigateToPose, f"/{r}/navigate_to_pose") for r in robots}
+        self.nav_clients = {r: ActionClient(self, NavigateToPose, f"/{r}/navigate_to_pose") for r in robots}
         self.create_subscription(String, "/fleet/task", self.submit, 10)
         self.state = self.create_publisher(String, "/fleet/state", 10)
         self.create_timer(0.5, self.tick)
@@ -55,7 +55,7 @@ class FleetNode(Node):
             self.fail("action timeout; reservation retained")
             if self.handle is not None:
                 self.handle.cancel_goal_async()
-        if not f.active and not f.blocked and all(c.server_is_ready() for c in self.clients.values()):
+        if not f.active and not f.blocked and all(c.server_is_ready() for c in self.nav_clients.values()):
             nxt = f.dispatch(self.poses())
             if nxt:
                 self.send(*nxt)
@@ -85,7 +85,7 @@ class FleetNode(Node):
         self.handle = None
         self.deadline = time.monotonic()+self.timeout
         try:
-            self.clients[robot].send_goal_async(msg).add_done_callback(self.accepted)
+            self.nav_clients[robot].send_goal_async(msg).add_done_callback(self.accepted)
         except Exception as exc:
             self.fail(str(exc))
 
