@@ -24,7 +24,7 @@ class FleetNode(Node):
         self.state = self.create_publisher(String, "/fleet/state", 10)
         self.create_timer(0.5, self.tick)
         self.deadline = None
-        self.handle = None
+        self.goal_handle = None
         self.timeout = float(self.declare_parameter("goal_timeout_wall_sec", 180.0).value)
 
     def submit(self, msg):
@@ -53,8 +53,8 @@ class FleetNode(Node):
         f = self.fleet
         if self.deadline is not None and time.monotonic() > self.deadline and not f.blocked:
             self.fail("action timeout; reservation retained")
-            if self.handle is not None:
-                self.handle.cancel_goal_async()
+            if self.goal_handle is not None:
+                self.goal_handle.cancel_goal_async()
         if not f.active and not f.blocked and all(c.server_is_ready() for c in self.nav_clients.values()):
             nxt = f.dispatch(self.poses())
             if nxt:
@@ -82,7 +82,7 @@ class FleetNode(Node):
         msg.pose.pose.position.y = float(y)
         msg.pose.pose.orientation.z = math.sin(yaw/2)
         msg.pose.pose.orientation.w = math.cos(yaw/2)
-        self.handle = None
+        self.goal_handle = None
         self.deadline = time.monotonic()+self.timeout
         try:
             self.nav_clients[robot].send_goal_async(msg).add_done_callback(self.accepted)
@@ -91,14 +91,14 @@ class FleetNode(Node):
 
     def accepted(self, future):
         try:
-            self.handle = future.result()
-            if not self.handle.accepted:
+            self.goal_handle = future.result()
+            if not self.goal_handle.accepted:
                 self.fail("goal rejected")
                 return
             if self.fleet.blocked:
-                self.handle.cancel_goal_async()
+                self.goal_handle.cancel_goal_async()
                 return
-            self.handle.get_result_async().add_done_callback(self.result)
+            self.goal_handle.get_result_async().add_done_callback(self.result)
         except Exception as exc:
             self.fail(str(exc))
 
@@ -108,7 +108,7 @@ class FleetNode(Node):
         try:
             status = future.result().status
             self.deadline = None
-            self.handle = None
+            self.goal_handle = None
             if status != GoalStatus.STATUS_SUCCEEDED:
                 self.fail(f"goal failed: {status}")
                 return

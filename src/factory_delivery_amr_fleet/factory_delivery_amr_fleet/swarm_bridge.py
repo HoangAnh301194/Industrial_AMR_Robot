@@ -22,8 +22,8 @@ class Bridge(Node):
         self.jobs=validate_manifest(json.loads(Path(path).read_text()))
         self.nav_clients={r["name"]:ActionClient(self,NavigateToPose,f'/{r["name"]}/navigate_to_pose') for r in self.jobs}
         self.buffer=Buffer();self.listener=TransformListener(self.buffer,self)
-        self.index=0;self.handle=None;self.pending=False;self.failed=False;self.deadline=None;self.finished=False
-        self.timer=self.create_timer(.25,self.tick)
+        self.index=0;self.goal_handle=None;self.pending=False;self.failed=False;self.deadline=None;self.finished=False
+        self.dispatch_timer=self.create_timer(.25,self.tick)
         self.get_logger().info("Serial demo only; no concurrent Nav2 reservations. Dry run="+str(not self.execute))
         if not self.execute:
             self.get_logger().info(json.dumps(self.jobs))
@@ -31,8 +31,8 @@ class Bridge(Node):
 
     def fail(self,reason):
         self.failed=True;self.get_logger().error(reason)
-        if self.handle is not None:
-            self.handle.cancel_goal_async()
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()
 
     def tick(self):
         if self.failed or self.finished: return
@@ -60,6 +60,7 @@ class Bridge(Node):
         goal.pose.pose.position.x=float(x);goal.pose.pose.position.y=float(y)
         goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
         self.pending=True;self.deadline=time.monotonic()+180.
+        self.get_logger().info(f'Sending goal to {r["name"]}: ({x}, {y}, {yaw})')
         try:
             self.nav_clients[r["name"]].send_goal_async(goal).add_done_callback(self.accepted)
         except Exception as e:
@@ -67,11 +68,11 @@ class Bridge(Node):
 
     def accepted(self,f):
         try:
-            self.handle=f.result()
-            if not self.handle.accepted: self.fail("Goal rejected");return
+            self.goal_handle=f.result()
+            if not self.goal_handle.accepted: self.fail("Goal rejected");return
             if self.failed:
-                self.handle.cancel_goal_async();return
-            self.handle.get_result_async().add_done_callback(self.result)
+                self.goal_handle.cancel_goal_async();return
+            self.goal_handle.get_result_async().add_done_callback(self.result)
         except Exception as e: self.fail(str(e))
 
     def result(self,f):
@@ -79,7 +80,8 @@ class Bridge(Node):
         try:
             if f.result().status!=GoalStatus.STATUS_SUCCEEDED:
                 self.fail("Goal did not succeed");return
-            self.handle=None;self.pending=False;self.index+=1
+            self.get_logger().info(f"SUCCEEDED: {self.jobs[self.index]['name']}")
+            self.goal_handle=None;self.pending=False;self.index+=1
         except Exception as e:self.fail(str(e))
 
 def main():
@@ -90,8 +92,8 @@ def main():
             # After failure exit only via operator Ctrl+C; retain process for late goal cancellation.
             rclpy.spin_once(node,timeout_sec=.2)
     except KeyboardInterrupt:
-        if node and node.handle is not None:
-            node.handle.cancel_goal_async()
+        if node and node.goal_handle is not None:
+            node.goal_handle.cancel_goal_async()
             for _ in range(5):rclpy.spin_once(node,timeout_sec=.1)
     finally:
         if node:node.destroy_node()

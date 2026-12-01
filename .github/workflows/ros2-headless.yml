@@ -25,6 +25,11 @@ jobs:
         run: |
           source /opt/ros/humble/setup.bash
           colcon build --symlink-install --packages-select factory_delivery_amr_description factory_delivery_amr_gazebo factory_delivery_amr_navigation factory_delivery_amr_fleet
+      - name: ROS 2 node construction preflight
+        run: |
+          source /opt/ros/humble/setup.bash
+          source install/setup.bash
+          python3 research/ros2_headless/preflight.py
       - name: Execute four-AMR ROS 2 integration
         run: bash research/ros2_headless/run_ci.sh
       - uses: actions/upload-artifact@v4
