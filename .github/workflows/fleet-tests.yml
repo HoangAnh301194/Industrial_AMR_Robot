@@ -19,6 +19,10 @@ jobs:
         run: python research/cpu_2d_sim/simulator.py --robots 4 --method all --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_results
       - name: Four-AMR kinematic benchmark
         run: python research/cpu_2d_sim/kinematic_sim.py --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_kinematic
+      - name: Advanced four-AMR benchmark
+        run: python research/cpu_2d_sim/advanced_sim.py --seeds 42 43 44 45 46 47 48 49 50 51 --out sim2d_swarm
+      - name: Missing acknowledgement fault injection
+        run: python research/cpu_2d_sim/advanced_sim.py --seeds 43 --drop-ack --out sim2d_fault
       - uses: actions/upload-artifact@v4
         with:
           name: sim2d-benchmark
@@ -27,3 +31,9 @@ jobs:
         with:
           name: sim2d-kinematic
           path: sim2d_kinematic/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim2d-swarm
+          path: |
+            sim2d_swarm/
+            sim2d_fault/

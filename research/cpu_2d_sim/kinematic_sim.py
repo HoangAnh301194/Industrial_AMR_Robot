@@ -18,6 +18,7 @@ class Config:
     wheel_radius: float = 0.110
     wheel_separation: float = 0.620
     separation: float = 1.2
+    adaptive_slots: bool = False
 
 def wrap(a):
     return math.atan2(math.sin(a),math.cos(a))
@@ -64,6 +65,7 @@ def execute(grid, paths, success, goals, c=Config(), initial_headings=None):
     move_steps=math.ceil(grid.resolution/(c.v_max*c.dt)-1e-12)
     slot_steps=rotate_steps+move_steps
     slots=max(len(p)-1 for p in paths)
+    slot_durations=[]
     samples=[dict(t=0.,phase="initial",slot=0,poses=[list(q) for q in poses],
                   commands=[[0.,0.,0.,0.] for _ in poses])]
     arrivals=[0. if ok and len(p)==1 else None for p,ok in zip(paths,success)]
@@ -85,7 +87,12 @@ def execute(grid, paths, success, goals, c=Config(), initial_headings=None):
         moving=[a!=b for a,b in zip(starts,ends)]
         heading=[math.atan2(b[1]-a[1],b[0]-a[0]) if m else q[2]
                  for a,b,m,q in zip(starts,ends,moving,poses)]
-        for phase,steps in (("rotate",rotate_steps),("translate",move_steps)):
+        actual_rotate=rotate_steps
+        if c.adaptive_slots:
+            angle=max(abs(wrap(h-q[2])) for h,q in zip(heading,poses))
+            actual_rotate=max(0,math.ceil(angle/(c.omega_max*c.dt)-1e-12))
+        slot_durations.append((actual_rotate+move_steps)*c.dt)
+        for phase,steps in (("rotate",actual_rotate),("translate",move_steps)):
             for k in range(steps):
                 old=poses[:]; commands=[]
                 for i,q in enumerate(old):
@@ -119,6 +126,8 @@ def execute(grid, paths, success, goals, c=Config(), initial_headings=None):
     max_arrival_error=max((e for e,ok in zip(errors,success) if ok),default=None)
     result=dict(completed=sum(arrived),planned=sum(success),makespan_s=samples[-1]["t"],
                 slot_s=slot_steps*c.dt,rotate_s=rotate_steps*c.dt,translate_s=move_steps*c.dt,
+                adaptive_slots=c.adaptive_slots,actual_rotate_s=sum(slot_durations)-slots*move_steps*c.dt,
+                mean_slot_s=sum(slot_durations)/slots if slots else 0.,
                 min_separation_m=round(minimum,6) if math.isfinite(minimum) else None,
                 conflict_pairs=len(pairs),conflict_intervals=conflict_intervals,
                 max_tracking_error_m=max_tracking,max_arrival_error_m=max_arrival_error,
@@ -129,7 +138,7 @@ def execute(grid, paths, success, goals, c=Config(), initial_headings=None):
                blocked=sorted(grid.blocked),goals=[grid.xy(g) for g in goals],
                paths=[[grid.xy(q) for q in p] for p in paths],samples=samples,metrics=result,
                separation=c.separation,dt=c.dt,arrivals_s=arrivals,arrival_errors_m=errors,
-               success=arrived)
+               success=arrived,slot_durations_s=slot_durations)
     return result,trace
 
 def main():
@@ -140,8 +149,9 @@ def main():
     parser.add_argument("--dt",type=float,default=.05)
     parser.add_argument("--v-max",type=float,default=.5)
     parser.add_argument("--omega-max",type=float,default=math.pi/2)
+    parser.add_argument("--adaptive-slots",action="store_true")
     a=parser.parse_args()
-    c=Config(dt=a.dt,v_max=a.v_max,omega_max=a.omega_max)
+    c=Config(dt=a.dt,v_max=a.v_max,omega_max=a.omega_max,adaptive_slots=a.adaptive_slots)
     grid=load_warehouse(); a.out.mkdir(parents=True,exist_ok=True)
     template=Path(__file__).with_name("kinematic_viewer.html").read_text()
     rows=[]
