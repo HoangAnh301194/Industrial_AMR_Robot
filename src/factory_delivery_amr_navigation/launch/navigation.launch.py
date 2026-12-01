@@ -9,7 +9,7 @@ from launch.actions import DeclareLaunchArgument
 from launch.actions import GroupAction
 from launch.actions import SetEnvironmentVariable
 from launch.actions import TimerAction
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch.substitutions import PythonExpression
 from launch_ros.actions import Node
@@ -76,6 +76,8 @@ def generate_launch_description():
         description="Initial Yaw angle for AMCL (rad)",
     )
 
+    declare_ground_truth = DeclareLaunchArgument("ground_truth_localization", default_value="false", description="Skip AMCL; external simulator supplies map-to-odom TF")
+    ground_truth = LaunchConfiguration("ground_truth_localization")
     robot_ns = LaunchConfiguration("robot_ns")
     map_yaml_file = LaunchConfiguration("map")
     use_sim_time = LaunchConfiguration("use_sim_time")
@@ -179,6 +181,7 @@ def generate_launch_description():
         actions=[
             PushRosNamespace(robot_ns),
             Node(
+                condition=UnlessCondition(ground_truth),
                 package="nav2_amcl",
                 executable="amcl",
                 name="amcl",
@@ -188,6 +191,7 @@ def generate_launch_description():
             ),
             TimerAction(
                 period=2.0,
+                condition=UnlessCondition(ground_truth),
                 actions=[
                     Node(
                         package="nav2_lifecycle_manager",
@@ -300,6 +304,7 @@ def generate_launch_description():
         [
             stdout_linebuf_envvar,
             declare_robot_ns,
+            declare_ground_truth,
             declare_map,
             declare_use_sim_time,
             declare_autostart,
