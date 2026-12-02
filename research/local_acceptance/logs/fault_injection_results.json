@@ -1,0 +1,50 @@
+[
+  {
+    "id": "F1",
+    "name": "Lost reservation heartbeat (lease expiration)",
+    "status": "PASS",
+    "details": "moved=True, stopped_after_lease=True, suppressed_delta=1"
+  },
+  {
+    "id": "F2",
+    "name": "Stale epoch rejected/ignored",
+    "status": "PASS",
+    "details": "grant_epoch=5, granted=[0, 1], grant_errors_delta=0"
+  },
+  {
+    "id": "F3",
+    "name": "Invalid reservation grant rejected & cleared",
+    "status": "PASS",
+    "details": "grant_errors_delta=1, granted=[]"
+  },
+  {
+    "id": "F4",
+    "name": "Ungranted robot cmd_vel suppressed",
+    "status": "PASS",
+    "details": "suppressed_delta=1, pose_delta=0.000000"
+  },
+  {
+    "id": "F5",
+    "name": "Task failure latches fleet safely",
+    "status": "PASS",
+    "details": "blocked=True, failed=['job_fail'], next_dispatch=None"
+  },
+  {
+    "id": "F6",
+    "name": "Unresponsive Action Server detected cleanly",
+    "status": "PASS",
+    "details": "wait_for_server_ready=False"
+  },
+  {
+    "id": "F7",
+    "name": "Lost odom/cmd watchdog & stale telemetry detection",
+    "status": "PASS",
+    "details": "watchdog_pose_delta=0.000000, stale_detected=True"
+  },
+  {
+    "id": "F8",
+    "name": "Coordinator killed mid-motion -> safe stop on lease expiry",
+    "status": "PASS",
+    "details": "moved_before_kill=0.120m, delta_after_kill=0.000000m, suppressed_delta=1"
+  }
+]

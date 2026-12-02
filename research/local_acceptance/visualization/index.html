@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Industrial AMR Swarm — ROS 2 Headless 2D Playback</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 16px; background: #0f172a; color: #e2e8f0; }
+  h1 { margin: 0 0 8px; font-size: 18px; color: #f8fafc; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; padding: 10px; background: #1e293b; border-radius: 8px; }
+  button, select, input[type=file] { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #475569; }
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 14px; }
+  .panel { background: #1e293b; border-radius: 8px; padding: 12px; }
+  canvas { width: 100%; height: auto; background: #0b1220; border-radius: 6px; border: 1px solid #334155; display: block; }
+  .stat { font-size: 13px; margin: 4px 0; display: flex; justify-content: space-between; }
+  .badge { padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .run { background: #16a34a; color: #fff; }
+  .wait { background: #d97706; color: #fff; }
+  .done { background: #2563eb; color: #fff; }
+  .timeline { max-height: 160px; overflow-y: auto; font-size: 12px; margin-top: 8px; border-top: 1px solid #334155; padding-top: 6px; }
+  .tl-item { padding: 3px 0; border-bottom: 1px solid #263244; }
+</style>
+</head>
+<body>
+<h1>Industrial AMR Swarm — ROS 2 Headless Crossing Playback</h1>
+<div class="bar">
+  <button id="playBtn">Play</button>
+  <button id="pauseBtn">Pause</button>
+  <button id="resetBtn">Reset</button>
+  <label>Speed:
+    <select id="speedSel">
+      <option value="0.5">0.5x</option>
+      <option value="1" selected>1x</option>
+      <option value="2">2x</option>
+      <option value="4">4x</option>
+    </select>
+  </label>
+  <input id="slider" type="range" min="0" max="0" value="0" style="flex:1; min-width:160px;">
+  <span id="timeLbl" style="font-size:13px; min-width:95px;">t = 0.00 s</span>
+  <label style="font-size:12px;">Load trace.json: <input id="traceFile" type="file" accept=".json"></label>
+  <label style="font-size:12px;">planned_paths.json: <input id="planFile" type="file" accept=".json"></label>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <canvas id="mapCanvas" width="960" height="600"></canvas>
+    <div style="margin-top:10px;">
+      <div style="font-size:13px; margin-bottom:4px; color:#94a3b8;">Minimum Inter-Robot Separation Over Time (Safety Threshold = 1.20 m)</div>
+      <canvas id="sepCanvas" width="960" height="140"></canvas>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin:0 0 8px; font-size:15px;">Swarm Telemetry</h3>
+    <div id="robotCards"></div>
+    <hr style="border-color:#334155; margin:10px 0;">
+    <div class="stat"><span>Grant Epoch:</span><strong id="epochLbl">-</strong></div>
+    <div class="stat"><span>Granted IDs:</span><strong id="grantedLbl">-</strong></div>
+    <div class="stat"><span>Min Separation:</span><strong id="sepLbl">-</strong></div>
+    <div class="stat"><span>Rejected Steps:</span><strong id="rejLbl">0</strong></div>
+    <div class="stat"><span>Grant Errors:</span><strong id="errLbl">0</strong></div>
+    <div style="font-size:13px; font-weight:600; margin-top:10px;">Reservation Timeline</div>
+    <div id="timeline" class="timeline"></div>
+  </div>
+</div>
+
+<script>
+const STARTS = [[-4.75, -1.25, 0], [4.75, 1.25, Math.PI], [-1.25, -3.75, Math.PI/2], [1.25, 3.75, -Math.PI/2]];
+const GOALS  = [[4.75, -1.25, 0], [-4.75, 1.25, Math.PI], [-1.25, 3.75, Math.PI/2], [1.25, -3.75, -Math.PI/2]];
+const COLORS = ["#38bdf8", "#f472b6", "#34d399", "#fbbf24"];
+const CORRIDOR_MARGIN = 0.40;
+// Warehouse Lite 16x10m interior obstacles (racks)
+const RACKS = [
+  [-5.2, -3.2, 2.0, 0.8], [3.2, -3.2, 2.0, 0.8],
+  [-5.2,  2.4, 2.0, 0.8], [3.2,  2.4, 2.0, 0.8]
+];
+
+let traceData = null;
+let plannedPaths = null;
+let idx = 0;
+let playing = false;
+let lastFrame = 0;
+
+const mapCanvas = document.getElementById("mapCanvas");
+const ctx = mapCanvas.getContext("2d");
+const sepCanvas = document.getElementById("sepCanvas");
+const sctx = sepCanvas.getContext("2d");
+
+function wx(x) { return (x + 8.0) / 16.0 * mapCanvas.width; }
+function wy(y) { return (5.0 - y) / 10.0 * mapCanvas.height; }
+function ws(m) { return m / 16.0 * mapCanvas.width; }
+
+function dist2d(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+
+function render() {
+  ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+  // Grid
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  for (let x = -8; x <= 8; x += 1) {
+    ctx.beginPath(); ctx.moveTo(wx(x), 0); ctx.lineTo(wx(x), mapCanvas.height); ctx.stroke();
+  }
+  for (let y = -5; y <= 5; y += 1) {
+    ctx.beginPath(); ctx.moveTo(0, wy(y)); ctx.lineTo(mapCanvas.width, wy(y)); ctx.stroke();
+  }
+
+  // Outer walls
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, mapCanvas.width - 4, mapCanvas.height - 4);
+
+  // Corridors
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.strokeStyle = COLORS[i] + "28";
+    ctx.lineWidth = ws(CORRIDOR_MARGIN * 2);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(wx(STARTS[i][0]), wy(STARTS[i][1]));
+    ctx.lineTo(wx(GOALS[i][0]), wy(GOALS[i][1]));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Planned paths from Nav2
+  if (plannedPaths) {
+    for (let i = 0; i < plannedPaths.length; i++) {
+      const pts = plannedPaths[i];
+      if (!pts || !pts.length) continue;
+      ctx.save();
+      ctx.strokeStyle = COLORS[i] + "88";
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wx(pts[0][0]), wy(pts[0][1]));
+      for (const p of pts) ctx.lineTo(wx(p[0]), wy(p[1]));
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Start & Goal markers
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = COLORS[i];
+    ctx.beginPath(); ctx.arc(wx(STARTS[i][0]), wy(STARTS[i][1]), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 2;
+    ctx.strokeRect(wx(GOALS[i][0]) - 6, wy(GOALS[i][1]) - 6, 12, 12);
+  }
+
+  if (!traceData || !traceData.trace.length) return;
+  const frame = traceData.trace[idx];
+
+  // Actual trajectories up to idx
+  for (let r = 0; r < 4; r++) {
+    ctx.strokeStyle = COLORS[r];
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let k = 0; k <= idx; k++) {
+      const p = traceData.trace[k].poses[r];
+      if (k === 0) ctx.moveTo(wx(p[0]), wy(p[1]));
+      else ctx.lineTo(wx(p[0]), wy(p[1]));
+    }
+    ctx.stroke();
+  }
+
+  // Robots
+  const granted = new Set(frame.granted || []);
+  let cardsHtml = "";
+  for (let r = 0; r < 4; r++) {
+    const [x, y, th] = frame.poses[r];
+    const done = dist2d([x, y], GOALS[r]) <= 0.30;
+    const isGranted = granted.has(r);
+    const status = done ? ["DONE", "done"] : (isGranted ? ["RUNNING", "run"] : ["WAITING", "wait"]);
+
+    ctx.save();
+    ctx.translate(wx(x), wy(y));
+    ctx.rotate(-th);
+    ctx.fillStyle = COLORS[r] + (isGranted ? "cc" : "55");
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, ws(0.43), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ws(0.45), 0); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`amr_${r+1}`, wx(x) - 16, wy(y) - ws(0.5));
+
+    cardsHtml += `<div class="stat">
+      <span style="color:${COLORS[r]}; font-weight:600;">amr_${r+1} (${x.toFixed(2)}, ${y.toFixed(2)})</span>
+      <span class="badge ${status[1]}">${status[0]}</span>
+    </div>`;
+  }
+
+  document.getElementById("robotCards").innerHTML = cardsHtml;
+  document.getElementById("timeLbl").textContent = `t = ${frame.t.toFixed(2)} s`;
+  document.getElementById("epochLbl").textContent = frame.grant_epoch ?? "-";
+  document.getElementById("grantedLbl").textContent = JSON.stringify((frame.granted || []).map(i => `amr_${i+1}`));
+  document.getElementById("sepLbl").textContent = frame.inst_sep_m != null ? `${frame.inst_sep_m.toFixed(3)} m` : "-";
+  document.getElementById("rejLbl").textContent = frame.rejected_steps ?? 0;
+  document.getElementById("errLbl").textContent = frame.grant_errors ?? 0;
+
+  drawSeparationChart();
+}
+
+function drawSeparationChart() {
+  sctx.clearRect(0, 0, sepCanvas.width, sepCanvas.height);
+  if (!traceData || traceData.trace.length < 2) return;
+  const tr = traceData.trace;
+  const maxT = tr[tr.length - 1].t || 1;
+  const maxS = 10.0;
+
+  // Threshold 1.2m
+  const y12 = sepCanvas.height - (1.2 / maxS) * sepCanvas.height;
+  sctx.strokeStyle = "#ef4444";
+  sctx.setLineDash([4, 4]);
+  sctx.beginPath(); sctx.moveTo(0, y12); sctx.lineTo(sepCanvas.width, y12); sctx.stroke();
+  sctx.setLineDash([]);
+
+  sctx.strokeStyle = "#38bdf8";
+  sctx.lineWidth = 2;
+  sctx.beginPath();
+  for (let k = 0; k < tr.length; k++) {
+    const x = (tr[k].t / maxT) * sepCanvas.width;
+    const y = sepCanvas.height - (Math.min(maxS, tr[k].inst_sep_m ?? maxS) / maxS) * sepCanvas.height;
+    if (k === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+  }
+  sctx.stroke();
+
+  const curX = (tr[idx].t / maxT) * sepCanvas.width;
+  sctx.strokeStyle = "#f8fafc";
+  sctx.beginPath(); sctx.moveTo(curX, 0); sctx.lineTo(curX, sepCanvas.height); sctx.stroke();
+}
+
+function loadTrace(data) {
+  traceData = data;
+  idx = 0;
+  const slider = document.getElementById("slider");
+  slider.max = Math.max(0, data.trace.length - 1);
+  slider.value = 0;
+  const tl = document.getElementById("timeline");
+  tl.innerHTML = (data.grant_events || []).map(e =>
+    `<div class="tl-item">t=${e.t.toFixed(2)}s | epoch=${e.epoch} | ids=${JSON.stringify(e.ids)}</div>`
+  ).join("");
+  render();
+}
+
+document.getElementById("playBtn").onclick = () => { playing = true; lastFrame = performance.now(); };
+document.getElementById("pauseBtn").onclick = () => { playing = false; };
+document.getElementById("resetBtn").onclick = () => { playing = false; idx = 0; document.getElementById("slider").value = 0; render(); };
+document.getElementById("slider").oninput = (e) => { playing = false; idx = parseInt(e.target.value, 10); render(); };
+
+document.getElementById("traceFile").onchange = async (e) => {
+  if (e.target.files[0]) loadTrace(JSON.parse(await e.target.files[0].text()));
+};
+document.getElementById("planFile").onchange = async (e) => {
+  if (e.target.files[0]) { plannedPaths = JSON.parse(await e.target.files[0].text()); render(); }
+};
+
+function tick(now) {
+  if (playing && traceData && traceData.trace.length > 1) {
+    const speed = parseFloat(document.getElementById("speedSel").value);
+    if (now - lastFrame >= 50 / speed) {
+      lastFrame = now;
+      if (idx < traceData.trace.length - 1) {
+        idx++;
+        document.getElementById("slider").value = idx;
+        render();
+      } else {
+        playing = false;
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// Auto-load when served over HTTP
+Promise.all([
+  fetch("crossing_trace.json").then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch("planned_paths.json").then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([tr, pl]) => {
+  if (pl) plannedPaths = pl;
+  if (tr) loadTrace(tr);
+  else render();
+});
+</script>
+</body>
+</html>

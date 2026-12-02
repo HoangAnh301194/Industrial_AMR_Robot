@@ -1,0 +1,84 @@
+{
+  "odom_hz": [
+    8.31,
+    8.31,
+    8.31,
+    8.31
+  ],
+  "scan_hz": [
+    4.42,
+    4.41,
+    4.4,
+    4.41
+  ],
+  "cmd_vel_hz": [
+    19.98,
+    19.99,
+    24.8,
+    20.03
+  ],
+  "tf_edges": [
+    "amr_1/odom->amr_1/base_footprint",
+    "amr_2/odom->amr_2/base_footprint",
+    "amr_3/odom->amr_3/base_footprint",
+    "amr_4/odom->amr_4/base_footprint"
+  ],
+  "tf_age_mean_s": 0.17988,
+  "tf_age_max_s": 5.38805,
+  "peak_rss_mb": 1903.57,
+  "avg_rss_mb": 1624.08,
+  "peak_cpu_pct": 484.2,
+  "avg_cpu_pct": 325.65,
+  "max_ros2_procs": 41,
+  "grant_events": [
+    {
+      "t": 4.825,
+      "epoch": 0,
+      "ids": [],
+      "type": "grant_pub"
+    },
+    {
+      "t": 36.687,
+      "epoch": 1,
+      "ids": [],
+      "type": "grant_pub"
+    },
+    {
+      "t": 37.419,
+      "epoch": 2,
+      "ids": [
+        0,
+        1
+      ],
+      "type": "grant_pub"
+    },
+    {
+      "t": 60.404,
+      "epoch": 3,
+      "ids": [],
+      "type": "grant_pub"
+    },
+    {
+      "t": 60.604,
+      "epoch": 4,
+      "ids": [
+        2,
+        3
+      ],
+      "type": "grant_pub"
+    },
+    {
+      "t": 80.496,
+      "epoch": 5,
+      "ids": [],
+      "type": "grant_pub"
+    },
+    {
+      "t": 80.629,
+      "epoch": 6,
+      "ids": [],
+      "type": "grant_pub"
+    }
+  ],
+  "status_samples": 658
+}

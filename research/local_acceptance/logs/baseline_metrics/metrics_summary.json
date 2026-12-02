@@ -1,0 +1,35 @@
+{
+  "odom_hz": [
+    8.2,
+    8.2,
+    8.2,
+    8.2
+  ],
+  "scan_hz": [
+    4.48,
+    4.48,
+    4.48,
+    4.48
+  ],
+  "cmd_vel_hz": [
+    10.93,
+    15.02,
+    15.29,
+    19.3
+  ],
+  "tf_edges": [
+    "amr_1/odom->amr_1/base_footprint",
+    "amr_2/odom->amr_2/base_footprint",
+    "amr_3/odom->amr_3/base_footprint",
+    "amr_4/odom->amr_4/base_footprint"
+  ],
+  "tf_age_mean_s": 0.07344,
+  "tf_age_max_s": 2.87485,
+  "peak_rss_mb": 2074.22,
+  "avg_rss_mb": 1748.54,
+  "peak_cpu_pct": 394.0,
+  "avg_cpu_pct": 320.82,
+  "max_ros2_procs": 44,
+  "grant_events": [],
+  "status_samples": 653
+}

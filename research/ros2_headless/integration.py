@@ -22,34 +22,57 @@ class Probe(Node):
         self.latest=None
         self.sub=self.create_subscription(String,"/headless/status",self.on_state,10)
         self.lifecycle_clients={f"/amr_{i}/{n}":self.create_client(GetState,f"/amr_{i}/{n}/get_state") for i in range(1,5) for n in ("controller_server","planner_server","bt_navigator","velocity_smoother")}
+        self.lifecycle_clients["/map_server"]=self.create_client(GetState,"/map_server/get_state")
         self.nav_clients=[ActionClient(self,NavigateToPose,f"/amr_{i}/navigate_to_pose") for i in range(1,5)]
     def on_state(self,m):self.latest=json.loads(m.data)
     def until(self,predicate,seconds,label):
         end=time.monotonic()+seconds
         while time.monotonic()<end and rclpy.ok():
-            rclpy.spin_once(self,timeout_sec=.1)
+            rclpy.spin_once(self,timeout_sec=.05)
+            for _ in range(16):
+                rclpy.spin_once(self,timeout_sec=0.0)
             if predicate():return
         raise RuntimeError("timeout: "+label)
-    def ready(self):
-        end=time.monotonic()+100
+    def ready(self, timeout_sec=100.0, req_timeout_sec=2.0, poll_interval_sec=0.5, max_retries_per_node=60):
+        t0=time.monotonic()
+        end=t0+timeout_sec
         pending={}
         active=set()
+        next_poll={name:0.0 for name in self.lifecycle_clients}
+        attempts={name:0 for name in self.lifecycle_clients}
+        timeouts={name:0 for name in self.lifecycle_clients}
         while time.monotonic()<end:
-            rclpy.spin_once(self,timeout_sec=.1)
+            rclpy.spin_once(self,timeout_sec=.05)
+            for _ in range(16):
+                rclpy.spin_once(self,timeout_sec=0.0)
+            now=time.monotonic()
             for name,c in self.lifecycle_clients.items():
                 if name in active:continue
                 if name in pending:
-                    f=pending[name]
-                    if not f.done():continue
-                    del pending[name]
-                    if f.result().current_state.id==State.PRIMARY_STATE_ACTIVE:active.add(name)
-                elif c.service_is_ready():
-                    pending[name]=c.call_async(GetState.Request())
+                    f,sent_at=pending[name]
+                    if f.done():
+                        del pending[name]
+                        next_poll[name]=now+poll_interval_sec
+                        try:
+                            res=f.result()
+                            if res is not None and res.current_state.id==State.PRIMARY_STATE_ACTIVE:
+                                active.add(name)
+                        except Exception:
+                            pass
+                    elif now-sent_at>=req_timeout_sec:
+                        c.remove_pending_request(f)
+                        del pending[name]
+                        timeouts[name]+=1
+                        next_poll[name]=now+poll_interval_sec
+                elif now>=next_poll[name] and attempts[name]<max_retries_per_node and c.service_is_ready():
+                    attempts[name]+=1
+                    pending[name]=(c.call_async(GetState.Request()),now)
             if len(active)==len(self.lifecycle_clients) and self.latest is not None and all(c.server_is_ready() for c in self.nav_clients):
-                print("PASS: all 16 checked lifecycle nodes active; plant and four action servers ready",flush=True)
+                self.readiness_stats=dict(elapsed_s=time.monotonic()-t0,timeouts={k:v for k,v in timeouts.items() if v},attempts=dict(attempts))
+                print(f"PASS: all {len(self.lifecycle_clients)} checked lifecycle nodes active in {self.readiness_stats['elapsed_s']:.2f}s (timeouts={self.readiness_stats['timeouts']}); plant and four action servers ready",flush=True)
                 return
         missing=sorted(set(self.lifecycle_clients)-active)
-        raise RuntimeError(f"Nav2 readiness timeout: inactive={missing}, plant={self.latest is not None}, actions={[c.server_is_ready() for c in self.nav_clients]}")
+        raise RuntimeError(f"Nav2 readiness timeout: inactive={missing}, plant={self.latest is not None}, actions={[c.server_is_ready() for c in self.nav_clients]}, timeouts={timeouts}")
     def simultaneous(self,targets):
         sends=[]
         for c,(x,y,h) in zip(self.nav_clients,targets):

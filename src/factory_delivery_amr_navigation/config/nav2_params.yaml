@@ -53,7 +53,7 @@ bt_navigator:
     robot_base_frame: "<robot_ns>/base_footprint"
     odom_topic: "/<robot_ns>/odom"
     bt_loop_duration: 50
-    default_server_timeout: 30
+    default_server_timeout: 500
     wait_for_service_timeout: 1000
     plugin_lib_names:
       - nav2_compute_path_to_pose_action_bt_node
@@ -115,12 +115,12 @@ bt_navigator_navigate_to_pose_rclcpp_node:
 controller_server:
   ros__parameters:
     use_sim_time: True
-    controller_frequency: 15.0
+    controller_frequency: 10.0
     odom_topic: "/<robot_ns>/odom"
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
+    failure_tolerance: 1.0
     progress_checker_plugin: "progress_checker"
     goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
@@ -159,18 +159,18 @@ controller_server:
       sim_time: 1.5
       linear_granularity: 0.08
       angular_granularity: 0.03
-      transform_tolerance: 0.3
+      transform_tolerance: 1.0
       xy_goal_tolerance: 0.22
       trans_stopped_velocity: 0.15
       short_circuit_trajectory_evaluation: True
       stateful: True
       critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
       BaseObstacle.scale: 0.08
-      PathAlign.scale: 32.0
+      PathAlign.scale: 40.0
       PathAlign.forward_point_distance: 0.35
       GoalAlign.scale: 24.0
       GoalAlign.forward_point_distance: 0.35
-      PathDist.scale: 32.0
+      PathDist.scale: 48.0
       GoalDist.scale: 24.0
       RotateToGoal.scale: 32.0
       RotateToGoal.slowing_factor: 5.0

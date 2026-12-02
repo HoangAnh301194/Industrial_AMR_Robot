@@ -1,0 +1,335 @@
+# ============================================================================
+# GLOBAL SIMULATION CLOCK
+# ============================================================================
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "ignition.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# ============================================================================
+# ROBOT 1 (amr_1) - DRIVE, ODOMETRY & LIFT CONTROLLERS
+# ============================================================================
+- ros_topic_name: "/amr_1/cmd_vel"
+  gz_topic_name: "/amr_1/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "ignition.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/odom"
+  gz_topic_name: "/amr_1/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "ignition.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_1/lift_position"
+  gz_topic_name: "/amr_1/lift_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/scissor_left_a_position"
+  gz_topic_name: "/amr_1/scissor_left_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/scissor_left_b_position"
+  gz_topic_name: "/amr_1/scissor_left_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/scissor_right_a_position"
+  gz_topic_name: "/amr_1/scissor_right_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/scissor_right_b_position"
+  gz_topic_name: "/amr_1/scissor_right_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_1/lift_command"
+  gz_topic_name: "/amr_1/lift_command"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_1/scan"
+  gz_topic_name: "/amr_1/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "ignition.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_1/imu"
+  gz_topic_name: "/amr_1/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "ignition.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_1/joint_states"
+  gz_topic_name: "/amr_1/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "ignition.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/amr_1/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "ignition.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ============================================================================
+# ROBOT 2 (amr_2) - DRIVE, ODOMETRY & LIFT CONTROLLERS
+# ============================================================================
+- ros_topic_name: "/amr_2/cmd_vel"
+  gz_topic_name: "/amr_2/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "ignition.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/odom"
+  gz_topic_name: "/amr_2/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "ignition.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_2/lift_position"
+  gz_topic_name: "/amr_2/lift_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/scissor_left_a_position"
+  gz_topic_name: "/amr_2/scissor_left_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/scissor_left_b_position"
+  gz_topic_name: "/amr_2/scissor_left_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/scissor_right_a_position"
+  gz_topic_name: "/amr_2/scissor_right_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/scissor_right_b_position"
+  gz_topic_name: "/amr_2/scissor_right_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_2/lift_command"
+  gz_topic_name: "/amr_2/lift_command"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_2/scan"
+  gz_topic_name: "/amr_2/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "ignition.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_2/imu"
+  gz_topic_name: "/amr_2/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "ignition.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_2/joint_states"
+  gz_topic_name: "/amr_2/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "ignition.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/amr_2/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "ignition.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ============================================================================
+# ROBOT 3 (amr_3) - DRIVE, ODOMETRY & LIFT CONTROLLERS
+# ============================================================================
+- ros_topic_name: "/amr_3/cmd_vel"
+  gz_topic_name: "/amr_3/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "ignition.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/odom"
+  gz_topic_name: "/amr_3/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "ignition.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_3/lift_position"
+  gz_topic_name: "/amr_3/lift_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/scissor_left_a_position"
+  gz_topic_name: "/amr_3/scissor_left_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/scissor_left_b_position"
+  gz_topic_name: "/amr_3/scissor_left_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/scissor_right_a_position"
+  gz_topic_name: "/amr_3/scissor_right_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/scissor_right_b_position"
+  gz_topic_name: "/amr_3/scissor_right_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_3/lift_command"
+  gz_topic_name: "/amr_3/lift_command"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_3/scan"
+  gz_topic_name: "/amr_3/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "ignition.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_3/imu"
+  gz_topic_name: "/amr_3/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "ignition.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_3/joint_states"
+  gz_topic_name: "/amr_3/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "ignition.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/amr_3/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "ignition.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ============================================================================
+# ROBOT 4 (amr_4) - DRIVE, ODOMETRY & LIFT CONTROLLERS
+# ============================================================================
+- ros_topic_name: "/amr_4/cmd_vel"
+  gz_topic_name: "/amr_4/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "ignition.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/odom"
+  gz_topic_name: "/amr_4/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "ignition.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_4/lift_position"
+  gz_topic_name: "/amr_4/lift_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/scissor_left_a_position"
+  gz_topic_name: "/amr_4/scissor_left_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/scissor_left_b_position"
+  gz_topic_name: "/amr_4/scissor_left_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/scissor_right_a_position"
+  gz_topic_name: "/amr_4/scissor_right_a_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/scissor_right_b_position"
+  gz_topic_name: "/amr_4/scissor_right_b_position"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/amr_4/lift_command"
+  gz_topic_name: "/amr_4/lift_command"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "ignition.msgs.Double"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_4/scan"
+  gz_topic_name: "/amr_4/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "ignition.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_4/imu"
+  gz_topic_name: "/amr_4/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "ignition.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/amr_4/joint_states"
+  gz_topic_name: "/amr_4/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "ignition.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/amr_4/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "ignition.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ============================================================================
+# SINGLE ROBOT DEFAULT (TOPIC_PREFIX:="") - SENSORS & NAVIGATION
+# ============================================================================
+- ros_topic_name: "/scan"
+  gz_topic_name: "/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "ignition.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/imu"
+  gz_topic_name: "/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "ignition.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "ignition.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "ignition.msgs.Pose_V"
+  direction: GZ_TO_ROS

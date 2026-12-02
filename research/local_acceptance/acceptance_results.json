@@ -1,0 +1,434 @@
+{
+  "commit_tested": "443c20f (+ local fixes in integration.py, run_ci.sh, nav2_params.yaml)",
+  "regression": {
+    "fleet_tests": "11/11 PASS",
+    "cpu_2d_sim_tests": "33/33 PASS",
+    "ros2_headless_reservation_tests": "5/5 PASS",
+    "preflight": "PASS"
+  },
+  "baseline_final": {
+    "serial": {
+      "poses": [
+        [
+          -3.6870719474480413,
+          -1.25,
+          0.0
+        ],
+        [
+          -3.6804968878440993,
+          1.25,
+          0.0
+        ],
+        [
+          2.3336047448400343,
+          -1.2504576053476117,
+          0.011403995364682132
+        ],
+        [
+          2.312525914528017,
+          1.2494563481555363,
+          0.01605821999997268
+        ]
+      ],
+      "distance_m": [
+        1.3129280525519587,
+        1.3195031121559007,
+        1.3336143895162074,
+        1.3125429733147806
+      ],
+      "min_separation_m": 2.4999309483243506,
+      "rejected_steps": 0,
+      "samples": 508,
+      "grant_epoch": -1,
+      "granted": [],
+      "grant_errors": 0,
+      "suppressed_commands": 0,
+      "max_moving": 1,
+      "active_motion": [
+        58,
+        58,
+        61,
+        62
+      ]
+    },
+    "concurrent": {
+      "poses": [
+        [
+          -4.858810297801047,
+          -1.3897322408805146,
+          0.2157058564792818
+        ],
+        [
+          -4.860625730078729,
+          1.1220811698334827,
+          0.2024809699324144
+        ],
+        [
+          1.145841597180202,
+          -1.3900551919293551,
+          0.2259982806866989
+        ],
+        [
+          1.1409807787026822,
+          1.1163333184197661,
+          0.2222953147135782
+        ]
+      ],
+      "distance_m": [
+        2.6346405793937357,
+        2.6814825064947327,
+        2.6887638250502834,
+        2.6359590356992144
+      ],
+      "min_separation_m": 2.4582025328488832,
+      "rejected_steps": 0,
+      "samples": 665,
+      "grant_epoch": -1,
+      "granted": [],
+      "grant_errors": 0,
+      "suppressed_commands": 0,
+      "max_moving": 4,
+      "active_motion": [
+        202,
+        208,
+        212,
+        208
+      ]
+    },
+    "concurrent_action_statuses": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "Real ROS 2/Nav2 on ideal plant; disjoint-lane smoke test, not reservation-enforced concurrent swarm"
+  },
+  "baseline_ros_metrics": {
+    "odom_hz": [
+      8.2,
+      8.2,
+      8.2,
+      8.2
+    ],
+    "scan_hz": [
+      4.48,
+      4.48,
+      4.48,
+      4.48
+    ],
+    "cmd_vel_hz": [
+      10.93,
+      15.02,
+      15.29,
+      19.3
+    ],
+    "tf_edges": [
+      "amr_1/odom->amr_1/base_footprint",
+      "amr_2/odom->amr_2/base_footprint",
+      "amr_3/odom->amr_3/base_footprint",
+      "amr_4/odom->amr_4/base_footprint"
+    ],
+    "tf_age_mean_s": 0.07344,
+    "tf_age_max_s": 2.87485,
+    "peak_rss_mb": 2074.22,
+    "avg_rss_mb": 1748.54,
+    "peak_cpu_pct": 394.0,
+    "avg_cpu_pct": 320.82,
+    "max_ros2_procs": 44,
+    "grant_events": [],
+    "status_samples": 653
+  },
+  "crossing_ros_metrics": {
+    "odom_hz": [
+      8.31,
+      8.31,
+      8.31,
+      8.31
+    ],
+    "scan_hz": [
+      4.42,
+      4.41,
+      4.4,
+      4.41
+    ],
+    "cmd_vel_hz": [
+      19.98,
+      19.99,
+      24.8,
+      20.03
+    ],
+    "tf_edges": [
+      "amr_1/odom->amr_1/base_footprint",
+      "amr_2/odom->amr_2/base_footprint",
+      "amr_3/odom->amr_3/base_footprint",
+      "amr_4/odom->amr_4/base_footprint"
+    ],
+    "tf_age_mean_s": 0.17988,
+    "tf_age_max_s": 5.38805,
+    "peak_rss_mb": 1903.57,
+    "avg_rss_mb": 1624.08,
+    "peak_cpu_pct": 484.2,
+    "avg_cpu_pct": 325.65,
+    "max_ros2_procs": 41,
+    "grant_events": [
+      {
+        "t": 4.825,
+        "epoch": 0,
+        "ids": [],
+        "type": "grant_pub"
+      },
+      {
+        "t": 36.687,
+        "epoch": 1,
+        "ids": [],
+        "type": "grant_pub"
+      },
+      {
+        "t": 37.419,
+        "epoch": 2,
+        "ids": [
+          0,
+          1
+        ],
+        "type": "grant_pub"
+      },
+      {
+        "t": 60.404,
+        "epoch": 3,
+        "ids": [],
+        "type": "grant_pub"
+      },
+      {
+        "t": 60.604,
+        "epoch": 4,
+        "ids": [
+          2,
+          3
+        ],
+        "type": "grant_pub"
+      },
+      {
+        "t": 80.496,
+        "epoch": 5,
+        "ids": [],
+        "type": "grant_pub"
+      },
+      {
+        "t": 80.629,
+        "epoch": 6,
+        "ids": [],
+        "type": "grant_pub"
+      }
+    ],
+    "status_samples": 658
+  },
+  "crossing_consecutive_runs": [
+    {
+      "run": 1,
+      "startup_ready_s": 25.05,
+      "crossing_elapsed_s": 39.395,
+      "wall_clock_s": 75.53,
+      "completed": 4,
+      "min_separation_m": 2.4603,
+      "rejected_steps": 0,
+      "grant_errors": 0,
+      "suppressed_commands": 0,
+      "max_moving": 2,
+      "max_final_error_m": 0.1934,
+      "mean_final_error_m": 0.1782,
+      "total_distance_m": 33.307,
+      "batch_1_s": 20.399,
+      "batch_2_s": 18.795
+    },
+    {
+      "run": 2,
+      "startup_ready_s": 27.53,
+      "crossing_elapsed_s": 40.424,
+      "wall_clock_s": 77.235,
+      "completed": 4,
+      "min_separation_m": 2.4595,
+      "rejected_steps": 0,
+      "grant_errors": 0,
+      "suppressed_commands": 0,
+      "max_moving": 2,
+      "max_final_error_m": 0.1896,
+      "mean_final_error_m": 0.1813,
+      "total_distance_m": 33.278,
+      "batch_1_s": 21.74,
+      "batch_2_s": 18.398
+    },
+    {
+      "run": 3,
+      "startup_ready_s": 21.31,
+      "crossing_elapsed_s": 39.494,
+      "wall_clock_s": 75.668,
+      "completed": 4,
+      "min_separation_m": 2.4622,
+      "rejected_steps": 0,
+      "grant_errors": 0,
+      "suppressed_commands": 0,
+      "max_moving": 2,
+      "max_final_error_m": 0.1887,
+      "mean_final_error_m": 0.1799,
+      "total_distance_m": 33.284,
+      "batch_1_s": 21.206,
+      "batch_2_s": 18.01
+    },
+    {
+      "run": 4,
+      "startup_ready_s": 27.77,
+      "crossing_elapsed_s": 39.407,
+      "wall_clock_s": 76.512,
+      "completed": 4,
+      "min_separation_m": 2.3564,
+      "rejected_steps": 0,
+      "grant_errors": 0,
+      "suppressed_commands": 4,
+      "max_moving": 2,
+      "max_final_error_m": 0.1871,
+      "mean_final_error_m": 0.1785,
+      "total_distance_m": 33.302,
+      "batch_1_s": 21.222,
+      "batch_2_s": 17.85
+    },
+    {
+      "run": 5,
+      "startup_ready_s": 26.65,
+      "crossing_elapsed_s": 40.159,
+      "wall_clock_s": 76.368,
+      "completed": 4,
+      "min_separation_m": 2.3897,
+      "rejected_steps": 0,
+      "grant_errors": 0,
+      "suppressed_commands": 3,
+      "max_moving": 2,
+      "max_final_error_m": 0.186,
+      "mean_final_error_m": 0.1762,
+      "total_distance_m": 33.32,
+      "batch_1_s": 21.407,
+      "batch_2_s": 18.438
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AT01",
+      "name": "Global Planner",
+      "requirement": "4/4 valid trajectories",
+      "measured": "4/4 planned paths inside +/-0.40m corridors across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT02",
+      "name": "Navigation Action",
+      "requirement": "4/4 STATUS_SUCCEEDED",
+      "measured": "20/20 NavigateToPose goals STATUS_SUCCEEDED (4) across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT03",
+      "name": "Minimum Separation",
+      "requirement": ">= 1.20 m",
+      "measured": "min=2.3564 m across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT04",
+      "name": "Corridor Violation",
+      "requirement": "0",
+      "measured": "rejected_steps=0 across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT05",
+      "name": "Invalid Grant",
+      "requirement": "0",
+      "measured": "grant_errors=0 across 5/5 runs (+ F3 rejected invalid grant)",
+      "status": "PASS"
+    },
+    {
+      "id": "AT06",
+      "name": "Concurrent Moving Robots",
+      "requirement": ">= 2",
+      "measured": "max_moving=2 in all 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT07",
+      "name": "Final Position Error",
+      "requirement": "<= 0.30 m",
+      "measured": "max=0.1934 m across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT08",
+      "name": "Deadlock",
+      "requirement": "0",
+      "measured": "0 deadlocks across 5/5 runs",
+      "status": "PASS"
+    },
+    {
+      "id": "AT09",
+      "name": "Reservation Release",
+      "requirement": "Proper sequence",
+      "measured": "Batch [1,2] -> grant([]) -> Batch [3,4] -> grant([]); final granted=[]",
+      "status": "PASS"
+    },
+    {
+      "id": "AT10",
+      "name": "Lease Expiration",
+      "requirement": "Robot stops on lease loss",
+      "measured": "Verified in F1 & F8 (pose delta=0.000000m after 1.0s lease expiry)",
+      "status": "PASS"
+    }
+  ],
+  "fault_injection": [
+    {
+      "id": "F1",
+      "name": "Lost reservation heartbeat (lease expiration)",
+      "status": "PASS",
+      "details": "moved=True, stopped_after_lease=True, suppressed_delta=1"
+    },
+    {
+      "id": "F2",
+      "name": "Stale epoch rejected/ignored",
+      "status": "PASS",
+      "details": "grant_epoch=5, granted=[0, 1], grant_errors_delta=0"
+    },
+    {
+      "id": "F3",
+      "name": "Invalid reservation grant rejected & cleared",
+      "status": "PASS",
+      "details": "grant_errors_delta=1, granted=[]"
+    },
+    {
+      "id": "F4",
+      "name": "Ungranted robot cmd_vel suppressed",
+      "status": "PASS",
+      "details": "suppressed_delta=1, pose_delta=0.000000"
+    },
+    {
+      "id": "F5",
+      "name": "Task failure latches fleet safely",
+      "status": "PASS",
+      "details": "blocked=True, failed=['job_fail'], next_dispatch=None"
+    },
+    {
+      "id": "F6",
+      "name": "Unresponsive Action Server detected cleanly",
+      "status": "PASS",
+      "details": "wait_for_server_ready=False"
+    },
+    {
+      "id": "F7",
+      "name": "Lost odom/cmd watchdog & stale telemetry detection",
+      "status": "PASS",
+      "details": "watchdog_pose_delta=0.000000, stale_detected=True"
+    },
+    {
+      "id": "F8",
+      "name": "Coordinator killed mid-motion -> safe stop on lease expiry",
+      "status": "PASS",
+      "details": "moved_before_kill=0.120m, delta_after_kill=0.000000m, suppressed_delta=1"
+    }
+  ]
+}
